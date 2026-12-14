@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="./assets/social-preview.jpg" alt="screencheck by Logismiko Labs: Automated visual QA and consistency review for web apps" width="100%" />
+</p>
+
 # screencheck
 
 > Automated visual QA and consistency review for web apps: captures every page with `screencap` and inspects screenshots via local heuristics and Vision LLMs.
@@ -33,6 +37,10 @@
 ---
 
 ## How It Works
+
+<p align="center">
+  <img src="./assets/architecture.jpg" alt="screencheck pipeline: Capture, Heuristics, Vision Review, Report and Gate" width="100%" />
+</p>
 
 1. **Capture**: Runs `screencap` (or loads an existing `manifest.json` / `CaptureResult`).
 2. **Heuristics**: Inspects captured images locally for blank pages, exact/dHash duplicates, HTTP errors, dimension anomalies, and optional baseline pixel diffs.
@@ -166,4 +174,15 @@ const result = await reviewCaptures(captureResult, {
 
 ## License
 
-[MIT](./LICENSE) Copyright (c) 2026 logismikolabs
+[MIT](./LICENSE) Copyright (c) 2026 [logismikolabs](https://github.com/logismikolabs)
+
+---
+
+<p align="center">
+  <a href="https://github.com/logismikolabs">
+    <img src="./assets/logismikolabs.jpg" alt="Logismiko Labs: Measured tools for shipping software." width="560" />
+  </a>
+</p>
+<p align="center">
+  Built and maintained by <a href="https://github.com/logismikolabs"><strong>Logismiko Labs</strong></a> · <a href="mailto:logismikolabs@gmail.com">logismikolabs@gmail.com</a>
+</p>
