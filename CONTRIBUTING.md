@@ -17,7 +17,7 @@ npm test
 
 ## Publishing Note
 
-During local monorepo/sibling development, `package.json` references `"screencap": "file:../screencap"`. Before publishing `screencheck` to npm, publish `screencap` and update that dependency to a semver range (for example, `"^0.3.0"`).
+`package.json` depends on `screencap` directly from its GitHub Release tarball (`screencap` v0.3.0), so installing `screencheck` needs no sibling checkout. For local sibling development, build `screencap` first and override that dependency temporarily (for example, `npm install ../screencap`, or set `"screencap": "file:../screencap"`), then restore the release tarball URL before committing. Before publishing `screencheck` to npm, publish `screencap` and update the dependency to a semver range (for example, `"^0.3.0"`).
 
 ## Adding a Vision Provider or Heuristic
 

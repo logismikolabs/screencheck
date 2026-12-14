@@ -162,8 +162,14 @@ const result = await reviewCaptures(captureResult, {
 - `reviewCaptures(capture: CaptureResult, options?): Promise<CheckResult>`
 - `runHeuristics(capture: CaptureResult, options?): Promise<VisualIssue[]>`
 - `createVisionReviewer(config: VisionProviderConfig): VisionReviewer`
+- `parseVisionResponse(rawText: string): VisionReviewOutput`
 - `resolveReviewer(reviewer?): VisionReviewer | null`
+- `buildPageReviewPrompt(input: PageReviewInput): string`
+- `buildConsistencyReviewPrompt(input: ConsistencyReviewInput): string`
 - `inspectImage(filePath: string): Promise<ImageMetadata>`
+- `decodePngBuffer(buffer: Buffer): DecodedPng | null`
+- `encodePng(width: number, height: number, channels: 3 | 4, pixels: Uint8Array): Buffer`
+- `hammingDistance(hashA: string, hashB: string): number`
 - `comparePngImages(baselinePath, currentPath, diffOutPath?, threshold?): Promise<ImageDiffResult>`
 - `slicePngVertically(filePath, outDir, maxTileHeight, overlap?): Promise<ImageTile[] | null>`
 - `formatMarkdownReport(result: CheckResult): string`
