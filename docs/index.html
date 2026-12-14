@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>screencheck: Automated Visual QA &amp; Consistency Review | Logismiko Labs</title>
+  <meta name="description" content="TypeScript library and CLI that uses screencap to capture every page of a web app and reviews screenshots for visual defects and cross-page inconsistencies." />
+  <meta name="author" content="Logismiko Labs" />
+  <meta name="theme-color" content="#0b1220" />
+  <link rel="canonical" href="https://logismikolabs.github.io/screencheck/" />
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="screencheck: Logismiko Labs" />
+  <meta property="og:title" content="screencheck: Automated Visual QA &amp; Consistency Review" />
+  <meta property="og:description" content="Capture every page with screencap and inspect screenshots via deterministic heuristics and Vision LLMs." />
+  <meta property="og:url" content="https://logismikolabs.github.io/screencheck/" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="screencheck: Automated Visual QA &amp; Consistency Review" />
+  <meta name="twitter:description" content="Capture every page with screencap and inspect screenshots via deterministic heuristics and Vision LLMs." />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="container nav-row">
+      <a class="brand" href="#">
+        <img src="./favicon.svg" alt="" width="26" height="26" />
+        <span>screencheck</span>
+        <span class="brand-pill">v0.1.0</span>
+      </a>
+      <nav class="nav-links">
+        <a href="#features">Features</a>
+        <a href="#workflow">Workflow</a>
+        <a href="#usage">Usage</a>
+        <a href="https://logismikolabs.github.io/">Logismiko Labs</a>
+        <a href="https://github.com/logismikolabs/screencheck">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero">
+      <div class="container hero-grid">
+        <div>
+          <div class="eyebrow">Logismiko Labs · Open Source</div>
+          <h1>Catch visual bugs and inconsistencies across every page.</h1>
+          <p class="lead">
+            A TypeScript library &amp; CLI built on <code>screencap</code> that captures every route across
+            desktop, tablet, and mobile viewports, runs zero-key local heuristics, and reviews layouts with Vision LLMs.
+          </p>
+          <div class="cta-row">
+            <a class="btn btn-primary" href="#usage">Quick Start</a>
+            <a class="btn btn-ghost" href="https://github.com/logismikolabs/screencheck/releases/tag/v0.1.0">Download v0.1.0</a>
+            <a class="btn btn-ghost" href="https://github.com/logismikolabs/screencheck">View Source</a>
+          </div>
+        </div>
+        <div class="code-card">
+          <div class="code-head">
+            <span>Terminal</span>
+            <span>CLI</span>
+          </div>
+          <pre><code>npx screencheck \
+  --url https://example.com \
+  --viewports desktop,mobile \
+  --provider openai \
+  --format json,markdown,html</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <section id="features" class="section">
+      <div class="container">
+        <h2>Core Capabilities</h2>
+        <div class="feature-grid">
+          <article class="feature-card">
+            <h3>Powered by screencap</h3>
+            <p>Auto-discovers routes via link crawling and sitemaps, or reviews an existing <code>manifest.json</code>.</p>
+          </article>
+          <article class="feature-card">
+            <h3>Zero-Key Local Heuristics</h3>
+            <p>Detects blank pages, exact and dHash near-duplicate routes, HTTP 4xx/5xx errors, and baseline pixel regressions.</p>
+          </article>
+          <article class="feature-card">
+            <h3>Vision LLM Review</h3>
+            <p>Built-in OpenAI, Anthropic, and Gemini adapters with retries, token tracking, and vertical tiling for tall pages.</p>
+          </article>
+          <article class="feature-card">
+            <h3>Consistency Audits</h3>
+            <p>Compares screenshots across pages and across viewports to catch header, typography, spacing, and responsive drift.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="workflow" class="section">
+      <div class="container">
+        <h2>How It Works</h2>
+        <p class="section-lead">Capture, inspect locally, review with vision models, and gate CI on severity thresholds.</p>
+        <div class="feature-grid">
+          <article class="feature-card">
+            <h3>1. Capture</h3>
+            <p><code>screencap</code> crawls and screenshots each page across viewports.</p>
+          </article>
+          <article class="feature-card">
+            <h3>2. Heuristics</h3>
+            <p>Pure-Node PNG/JPEG inspection checks blank screens, dHash duplicates, and baseline diffs.</p>
+          </article>
+          <article class="feature-card">
+            <h3>3. Vision Review</h3>
+            <p>Per-page and cross-page/viewport reviews detect overlaps, clipping, overflow, and drift.</p>
+          </article>
+          <article class="feature-card">
+            <h3>4. Reports &amp; Gate</h3>
+            <p>Writes JSON, Markdown, and HTML reports and exits non-zero when issues meet <code>--fail-on</code>.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="usage" class="section">
+      <div class="container">
+        <h2>Programmatic Usage</h2>
+        <div class="code-card">
+          <div class="code-head">
+            <span>TypeScript</span>
+            <span>API</span>
+          </div>
+          <pre><code>import { screencheck } from 'screencheck';
+
+const result = await screencheck({
+  baseUrl: 'https://example.com',
+  viewports: ['desktop', 'mobile'],
+  reviewer: { provider: 'openai', model: 'gpt-4o-mini' },
+  failOn: 'major',
+  report: { formats: ['json', 'markdown', 'html'] },
+});</code></pre>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-row">
+      <span>MIT License · Logismiko Labs</span>
+      <span><a href="https://github.com/logismikolabs/screencheck">GitHub</a></span>
+    </div>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,6 @@
+node_modules/
+dist/
+screenshots/
+screencheck-report/
+*.log
+.DS_Store
