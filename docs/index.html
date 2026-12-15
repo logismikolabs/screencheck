@@ -62,23 +62,18 @@
             <button class="copy-btn" type="button" onclick="copyInstall()">Copy</button>
           </div>
         </div>
-        <div class="code-card">
-          <div class="code-head">
-            <span>Terminal</span>
-            <span>CLI</span>
-          </div>
-          <pre><code>npx screencheck \
-  --url https://example.com \
-  --viewports desktop,mobile \
-  --provider openai \
-  --format json,markdown,html</code></pre>
+        <div class="hero-card">
+          <img src="../assets/social-preview.jpg" alt="screencheck by Logismiko Labs: Automated visual QA and consistency review for web apps" />
         </div>
       </div>
     </section>
 
     <section id="features" class="section">
       <div class="container">
-        <h2>Core Capabilities</h2>
+        <div class="section-header">
+          <h2>Core Capabilities</h2>
+          <p>Deterministic local checks first, Vision LLM review second, and a CI gate either way.</p>
+        </div>
         <div class="feature-grid">
           <article class="feature-card">
             <h3>Powered by screencap</h3>
@@ -89,6 +84,10 @@
             <p>Detects blank pages, exact and dHash near-duplicate routes, HTTP 4xx/5xx errors, and baseline pixel regressions. The PNG primitives come from <a href="https://logismikolabs.github.io/pngtool/">pngtool</a>, re-exported here.</p>
           </article>
           <article class="feature-card">
+            <h3>Baseline Visual Regression</h3>
+            <p>Compares screenshots against a baseline directory pixel by pixel and writes highlighted diff PNGs for every changed region.</p>
+          </article>
+          <article class="feature-card">
             <h3>Vision LLM Review</h3>
             <p>Built-in OpenAI, Anthropic, and Gemini adapters with retries, token tracking, and vertical tiling for tall pages.</p>
           </article>
@@ -96,14 +95,20 @@
             <h3>Consistency Audits</h3>
             <p>Compares screenshots across pages and across viewports to catch header, typography, spacing, and responsive drift.</p>
           </article>
+          <article class="feature-card">
+            <h3>Reports and CI Gate</h3>
+            <p>Writes JSON, Markdown, and standalone HTML reports, then fails the run when issues meet the configured <code>failOn</code> severity.</p>
+          </article>
         </div>
       </div>
     </section>
 
     <section id="workflow" class="section">
       <div class="container">
-        <h2>How It Works</h2>
-        <p class="section-lead">Capture, inspect locally, review with vision models, and gate CI on severity thresholds.</p>
+        <div class="section-header">
+          <h2>How It Works</h2>
+          <p>Capture, inspect locally, review with vision models, and gate CI on severity thresholds.</p>
+        </div>
         <div class="feature-grid">
           <article class="feature-card">
             <h3>1. Capture</h3>
@@ -125,15 +130,35 @@
       </div>
     </section>
 
+    <section class="section section-muted">
+      <div class="container">
+        <div class="section-header">
+          <h2>Pipeline at a Glance</h2>
+          <p>From a base URL or an existing capture manifest to a gated report.</p>
+        </div>
+        <img class="arch-img" src="../assets/architecture.jpg" alt="screencheck pipeline: Capture, Heuristics, Vision Review, Report and Gate" />
+      </div>
+    </section>
+
     <section id="usage" class="section">
       <div class="container">
-        <h2>Programmatic Usage</h2>
-        <div class="code-card">
-          <div class="code-head">
-            <span>TypeScript</span>
-            <span>API</span>
-          </div>
-          <pre><code>import { screencheck } from 'screencheck';
+        <div class="section-header">
+          <h2>Quick Start</h2>
+          <p>Use <code>screencheck</code> from the command line or import it into your TypeScript test suite.</p>
+        </div>
+        <div class="tabs">
+          <button class="tab-btn active" type="button" onclick="showTab('cli', this)">CLI</button>
+          <button class="tab-btn" type="button" onclick="showTab('api', this)">TypeScript API</button>
+        </div>
+        <pre id="code-cli"># Capture desktop + mobile screenshots and review with OpenAI
+npx screencheck --url https://example.com --viewports desktop,mobile --provider openai --format json,markdown,html
+
+# Run zero-key local heuristic checks only
+npx screencheck --url https://example.com --heuristics-only
+
+# Review an existing screencap manifest.json with baseline pixel diffing
+npx screencheck --manifest ./screenshots/manifest.json --baseline ./baseline-screenshots --diff-dir ./diffs</pre>
+        <pre id="code-api" style="display:none;">import { screencheck } from 'screencheck';
 
 const result = await screencheck({
   baseUrl: 'https://example.com',
@@ -141,20 +166,33 @@ const result = await screencheck({
   reviewer: { provider: 'openai', model: 'gpt-4o-mini' },
   failOn: 'major',
   report: { formats: ['json', 'markdown', 'html'] },
-});</code></pre>
-        </div>
+});</pre>
       </div>
     </section>
   </main>
 
   <footer class="site-footer">
     <div class="container footer-row">
-      <span>MIT License · Logismiko Labs</span>
-      <span><a href="https://logismikolabs.github.io/writing/26-pages-in-7-69-seconds.html">Capture benchmarks</a> · <a href="https://github.com/logismikolabs/screencheck">GitHub</a></span>
+      <div>
+        <strong>screencheck</strong> by <a href="https://logismikolabs.github.io/">Logismiko Labs</a> · MIT License
+      </div>
+      <div>
+        <a href="https://logismikolabs.github.io/writing/26-pages-in-7-69-seconds.html">Benchmarks write-up</a> ·
+        <a href="./llms.txt">llms.txt</a> ·
+        <a href="https://github.com/logismikolabs/screencheck">GitHub</a> ·
+        <a href="https://github.com/logismikolabs/screencheck/releases">Releases</a> ·
+        <a href="mailto:logismikolabs@gmail.com">logismikolabs@gmail.com</a>
+      </div>
     </div>
   </footer>
 
   <script>
+    function showTab(tab, el) {
+      document.querySelectorAll('.tab-btn').forEach((b) => b.classList.remove('active'));
+      el.classList.add('active');
+      document.getElementById('code-cli').style.display = tab === 'cli' ? 'block' : 'none';
+      document.getElementById('code-api').style.display = tab === 'api' ? 'block' : 'none';
+    }
     function copyInstall() {
       const text = document.getElementById('install-cmd').textContent;
       navigator.clipboard?.writeText(text);
