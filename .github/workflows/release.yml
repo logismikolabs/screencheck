@@ -43,10 +43,10 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          if gh release view "${{ github.ref_name }}" >/dev/null 2>&1; then
-            gh release upload "${{ github.ref_name }}" "${{ steps.pack.outputs.tarball }}" --clobber
+          if gh release view "${{ github.ref_name }}" -R "${{ github.repository }}" >/dev/null 2>&1; then
+            gh release upload -R "${{ github.repository }}" "${{ github.ref_name }}" "${{ steps.pack.outputs.tarball }}" --clobber
           else
-            gh release create "${{ github.ref_name }}" "${{ steps.pack.outputs.tarball }}" \
+            gh release create -R "${{ github.repository }}" "${{ github.ref_name }}" "${{ steps.pack.outputs.tarball }}" \
               --title "${{ github.ref_name }}" \
               --generate-notes
           fi
