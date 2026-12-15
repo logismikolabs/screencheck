@@ -143,9 +143,16 @@ a:hover {
 
 .hero-grid {
   display: grid;
-  grid-template-columns: 1.1fr 0.9fr;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
   gap: 40px;
   align-items: center;
+}
+
+.hero-grid > *,
+.cards-grid > *,
+.metrics-grid > *,
+.feature-grid > * {
+  min-width: 0;
 }
 
 .eyebrow {
@@ -231,6 +238,11 @@ a:hover {
   font-size: 0.82rem;
   color: #e2e8f0;
   overflow-x: auto;
+}
+
+.install-box code {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .copy-btn {
@@ -354,6 +366,7 @@ a:hover {
 /* Table */
 .table-wrap {
   overflow-x: auto;
+  max-width: 100%;
   border: 1px solid var(--line);
   border-radius: 12px;
   background: var(--paper);
@@ -409,6 +422,7 @@ tr:last-child td {
 
 pre {
   margin: 0;
+  max-width: 100%;
   background: var(--panel-navy);
   color: #e2e8f0;
   padding: 20px;
@@ -450,11 +464,35 @@ pre {
 @media (max-width: 900px) {
   .hero-grid,
   .metrics-grid,
-  .cards-grid {
-    grid-template-columns: 1fr;
+  .cards-grid,
+  .feature-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .nav-row {
+    flex-wrap: wrap;
+    height: auto;
+    padding: 10px 0;
   }
 
   .nav-links {
-    display: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 14px;
+    font-size: 0.9rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .hero {
+    padding: 40px 0 48px;
+  }
+
+  .section {
+    padding: 44px 0;
+  }
+
+  th, td {
+    padding: 10px 12px;
   }
 }
