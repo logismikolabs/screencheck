@@ -54,7 +54,7 @@
 Install directly from the latest GitHub Release:
 
 ```bash
-npm install https://github.com/logismikolabs/screencheck/releases/download/v0.1.1/screencheck-0.1.1.tgz
+npm install https://github.com/logismikolabs/screencheck/releases/download/v0.1.0/screencheck-0.1.0.tgz
 npx playwright install chromium
 ```
 

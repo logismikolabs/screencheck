@@ -17,7 +17,7 @@ npm test
 
 ## Publishing Note
 
-`package.json` depends on `screencap` (v0.3.0) and `pngtool` (v0.1.0) directly from their GitHub Release tarballs, so installing `screencheck` needs no sibling checkout. The PNG primitives in `src/image.ts` are a re-export shim over `pngtool`; edit the codec, hashing, diffing, and tiling code in the `pngtool` repo. For local sibling development, build `screencap` and `pngtool` first and override those dependencies temporarily (for example, `npm install ../screencap ../pngtool`, or set `"file:../screencap"` / `"file:../pngtool"`), then restore the release tarball URLs before committing. Before publishing `screencheck` to npm, publish `screencap` and `pngtool` and update the dependencies to semver ranges (for example, `"^0.3.0"` and `"^0.1.0"`).
+`package.json` depends on `screencap` (v0.1.0) and `pngtool` (v0.1.0) directly from their GitHub Release tarballs, so installing `screencheck` needs no sibling checkout. The PNG primitives in `src/image.ts` are a re-export shim over `pngtool`; edit the codec, hashing, diffing, and tiling code in the `pngtool` repo. For local sibling development, build `screencap` and `pngtool` first and override those dependencies temporarily (for example, `npm install ../screencap ../pngtool`, or set `"file:../screencap"` / `"file:../pngtool"`), then restore the release tarball URLs before committing. Before publishing `screencheck` to npm, publish `screencap` and `pngtool` and update the dependencies to semver ranges (for example, `"^0.1.0"` and `"^0.1.0"`).
 
 ## Adding a Vision Provider or Heuristic
 

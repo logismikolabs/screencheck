@@ -4,12 +4,12 @@
 
 - Repository: https://github.com/logismikolabs/screencheck
 - Documentation: https://logismikolabs.github.io/screencheck/
-- Latest Release: https://github.com/logismikolabs/screencheck/releases/tag/v0.1.1
+- Latest Release: https://github.com/logismikolabs/screencheck/releases/tag/v0.1.0
 - Maintainer: Logismiko Labs (https://logismikolabs.github.io/)
 
 ## Install
 
-npm install https://github.com/logismikolabs/screencheck/releases/download/v0.1.1/screencheck-0.1.1.tgz
+npm install https://github.com/logismikolabs/screencheck/releases/download/v0.1.0/screencheck-0.1.0.tgz
 npx playwright install chromium
 
 ## Quick CLI Usage
