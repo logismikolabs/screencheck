@@ -12,9 +12,12 @@
   <img src="https://img.shields.io/badge/Node.js-%E2%89%A520-339933?logo=node.js&logoColor=white" alt="Node.js >= 20" />
   <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-0D9488" alt="License: MIT" /></a>
   <a href="https://github.com/logismikolabs"><img src="https://img.shields.io/badge/by-Logismiko_Labs-0B1220?logo=github&logoColor=2DD4BF" alt="by Logismiko Labs" /></a>
+  <a href="https://github.com/logismikolabs/screencheck/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/logismikolabs/screencheck/ci.yml?branch=main" alt="CI" /></a>
+  <a href="https://github.com/logismikolabs/screencheck/releases"><img src="https://img.shields.io/github/v/release/logismikolabs/screencheck" alt="Latest release" /></a>
 </p>
 
 <p align="center">
+  <a href="https://logismikolabs.github.io/screencheck/"><img src="https://img.shields.io/badge/Documentation-334155?style=for-the-badge" alt="Documentation" /></a>
   <a href="#quick-start"><img src="https://img.shields.io/badge/Quick_Start-0F766E?style=for-the-badge" alt="Quick Start" /></a>
   <a href="#cli-reference"><img src="https://img.shields.io/badge/CLI_Reference-334155?style=for-the-badge" alt="CLI Reference" /></a>
   <a href="#api-reference"><img src="https://img.shields.io/badge/API_Reference-334155?style=for-the-badge" alt="API Reference" /></a>
