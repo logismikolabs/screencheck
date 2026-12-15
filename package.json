@@ -1,6 +1,6 @@
 {
   "name": "screencheck",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Capture screenshots of every page with screencap and review them for visual issues and cross-page inconsistencies.",
   "type": "module",
   "main": "./dist/index.js",
@@ -51,7 +51,8 @@
     "node": ">=20.0.0"
   },
   "dependencies": {
-    "screencap": "https://github.com/logismikolabs/screencap/releases/download/v0.3.0/screencap-0.3.0.tgz"
+    "screencap": "https://github.com/logismikolabs/screencap/releases/download/v0.3.0/screencap-0.3.0.tgz",
+    "pngtool": "https://github.com/logismikolabs/pngtool/releases/download/v0.1.0/pngtool-0.1.0.tgz"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",

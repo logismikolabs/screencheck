@@ -54,7 +54,7 @@
 Install directly from the latest GitHub Release:
 
 ```bash
-npm install https://github.com/logismikolabs/screencheck/releases/download/v0.1.0/screencheck-0.1.0.tgz
+npm install https://github.com/logismikolabs/screencheck/releases/download/v0.1.1/screencheck-0.1.1.tgz
 npx playwright install chromium
 ```
 
@@ -157,6 +157,8 @@ const result = await reviewCaptures(captureResult, {
 ---
 
 ## API Reference
+
+PNG primitives (`inspectImage`, `decodePngBuffer`, `encodePng`, `hammingDistance`, `comparePngImages`, `slicePngVertically`) are provided by [`pngtool`](https://github.com/logismikolabs/pngtool) and re-exported here, so existing imports keep working.
 
 - `screencheck(options: ScreencheckOptions): Promise<CheckResult>`
 - `reviewCaptures(capture: CaptureResult, options?): Promise<CheckResult>`
