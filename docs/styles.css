@@ -472,14 +472,28 @@ pre {
   .nav-row {
     flex-wrap: wrap;
     height: auto;
-    padding: 10px 0;
+    padding: 12px 0 0;
+    row-gap: 0;
   }
 
   .nav-links {
     display: flex;
-    flex-wrap: wrap;
-    gap: 8px 14px;
+    flex-wrap: nowrap;
+    gap: 18px;
     font-size: 0.9rem;
+    width: 100%;
+    overflow-x: auto;
+    padding: 10px 2px 12px;
+    border-top: 1px solid rgba(255, 255, 255, 0.09);
+    scrollbar-width: none;
+  }
+
+  .nav-links::-webkit-scrollbar {
+    display: none;
+  }
+
+  .nav-links a {
+    flex-shrink: 0;
   }
 }
 
