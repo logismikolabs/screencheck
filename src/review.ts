@@ -57,6 +57,63 @@ function chunkArray<T>(items: T[], size: number): T[][] {
   return chunks;
 }
 
+function validateCaptureManifest(raw: unknown, manifestPath: string): CaptureResult {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    throw new Error('Invalid capture manifest: expected a JSON object.');
+  }
+  const obj = raw as Record<string, unknown>;
+  if (!Array.isArray(obj.screenshots) || !Array.isArray(obj.failures)) {
+    throw new Error('Invalid capture manifest: "screenshots" and "failures" must be arrays.');
+  }
+  const baseDir = path.dirname(path.resolve(manifestPath));
+  const screenshots: ScreenshotArtifact[] = obj.screenshots.map((entry) => {
+    if (!entry || typeof entry !== 'object' || Array.isArray(entry)) {
+      throw new Error('Invalid capture manifest: screenshot entries must be objects.');
+    }
+    const s = entry as Record<string, unknown>;
+    if (
+      typeof s.url !== 'string' ||
+      typeof s.path !== 'string' ||
+      typeof s.viewport !== 'string' ||
+      typeof s.width !== 'number' ||
+      typeof s.height !== 'number' ||
+      typeof s.durationMs !== 'number' ||
+      typeof s.fullPage !== 'boolean'
+    ) {
+      throw new Error('Invalid capture manifest: screenshot entry is missing required fields.');
+    }
+    const resolvedPath = path.isAbsolute(s.path) ? path.resolve(s.path) : path.resolve(baseDir, s.path);
+    const rel = path.relative(baseDir, resolvedPath);
+    if (!rel || rel.startsWith('..') || path.isAbsolute(rel)) {
+      throw new Error(`Invalid capture manifest: screenshot path escapes the manifest directory: ${s.path}`);
+    }
+    return { ...(s as unknown as ScreenshotArtifact), path: resolvedPath };
+  });
+  const failures = obj.failures.map((entry) => {
+    if (!entry || typeof entry !== 'object' || Array.isArray(entry)) {
+      throw new Error('Invalid capture manifest: failure entries must be objects.');
+    }
+    const f = entry as Record<string, unknown>;
+    if (typeof f.url !== 'string' || typeof f.error !== 'string') {
+      throw new Error('Invalid capture manifest: failure entry is missing required fields.');
+    }
+    return {
+      url: f.url,
+      error: f.error,
+      ...(typeof f.viewport === 'string' ? { viewport: f.viewport } : {}),
+    };
+  });
+  return {
+    screenshots,
+    failures,
+    discoveredUrls: Array.isArray(obj.discoveredUrls)
+      ? obj.discoveredUrls.filter((u): u is string => typeof u === 'string')
+      : [],
+    totalDurationMs: typeof obj.totalDurationMs === 'number' ? obj.totalDurationMs : 0,
+    ...(typeof obj.manifestPath === 'string' ? { manifestPath: obj.manifestPath } : {}),
+  };
+}
+
 function normalizeDraftIssue(
   draft: VisionIssueDraft,
   id: string,
@@ -152,7 +209,7 @@ export async function reviewCaptures(
   capture: CaptureResult,
   options: Omit<
     ScreencheckOptions,
-    'baseUrl' | 'pages' | 'discover' | 'viewports' | 'capture' | 'captureResult' | 'manifestPath'
+    'baseUrl' | 'pages' | 'discover' | 'viewports' | 'capture' | 'captureResult'
   > = {},
 ): Promise<CheckResult> {
   const startedAt = Date.now();
@@ -214,12 +271,46 @@ export async function reviewCaptures(
       const reviews = await runWithConcurrency(
         screenshotsToReview,
         concurrency,
-        async (artifact) => {
+        async (artifact, unitIndex) => {
           const pageStart = Date.now();
+          const failPage = (message: string, issues: VisualIssue[] = []): PageReview => {
+            completedPages++;
+            emitProgress(options.onProgress, {
+              phase: 'page-review',
+              completed: completedPages,
+              total: totalPages,
+              detail: `${artifact.url} (${artifact.viewport})`,
+              status: 'error',
+              error: message,
+            });
+            issues.push({
+              id: `vision-err-${issueSeq++}`,
+              severity: 'major',
+              category: 'capture-error',
+              title: `Vision review failed for ${artifact.url} (${artifact.viewport})`,
+              description: message,
+              pageUrl: artifact.url,
+              viewport: artifact.viewport,
+              screenshotPath: artifact.path,
+              source: 'vision',
+            });
+            return {
+              url: artifact.url,
+              viewport: artifact.viewport,
+              screenshotPath: artifact.path,
+              issues,
+              durationMs: Date.now() - pageStart,
+            } satisfies PageReview;
+          };
+
           try {
             const tiles =
               tempTileDir && options.tileHeight
-                ? await slicePngVertically(artifact.path, tempTileDir, options.tileHeight)
+                ? await slicePngVertically(
+                    artifact.path,
+                    path.join(tempTileDir, `unit-${unitIndex}`),
+                    options.tileHeight,
+                  )
                 : null;
 
             const reviewUnits: Array<{
@@ -245,24 +336,36 @@ export async function reviewCaptures(
 
             const normalized: VisualIssue[] = [];
             const summaries: string[] = [];
+            let reviewError: string | null = null;
 
             for (const unit of reviewUnits) {
-              const output = await reviewer.reviewPage({
-                artifact: unit.target,
-                rules,
-                region: unit.region,
-              });
-              addUsage(output.usage);
-              if (output.summary) summaries.push(output.summary);
-              for (const draft of output.issues) {
-                normalized.push(
-                  normalizeDraftIssue(draft, `vision-page-${issueSeq++}`, {
-                    pageUrl: artifact.url,
-                    viewport: artifact.viewport,
-                    screenshotPath: artifact.path,
-                  }),
-                );
+              try {
+                const output = await reviewer.reviewPage({
+                  artifact: unit.target,
+                  rules,
+                  region: unit.region,
+                });
+                addUsage(output.usage);
+                if (output.summary) summaries.push(output.summary);
+                for (const draft of output.issues) {
+                  normalized.push(
+                    normalizeDraftIssue(draft, `vision-page-${issueSeq++}`, {
+                      pageUrl: artifact.url,
+                      viewport: artifact.viewport,
+                      screenshotPath: artifact.path,
+                    }),
+                  );
+                }
+              } catch (err) {
+                // Keep issues already found in earlier tiles.
+                reviewError = err instanceof Error ? err.message : String(err);
+                break;
               }
+            }
+
+            if (reviewError) {
+              const failed = failPage(reviewError, normalized);
+              return { ...failed, summary: summaries.join(' ').trim() || undefined };
             }
 
             completedPages++;
@@ -283,34 +386,7 @@ export async function reviewCaptures(
             } satisfies PageReview;
           } catch (err) {
             const message = err instanceof Error ? err.message : String(err);
-            completedPages++;
-            emitProgress(options.onProgress, {
-              phase: 'page-review',
-              completed: completedPages,
-              total: totalPages,
-              detail: `${artifact.url} (${artifact.viewport})`,
-              status: 'error',
-              error: message,
-            });
-            return {
-              url: artifact.url,
-              viewport: artifact.viewport,
-              screenshotPath: artifact.path,
-              issues: [
-                {
-                  id: `vision-err-${issueSeq++}`,
-                  severity: 'info',
-                  category: 'other',
-                  title: `Vision review failed for ${artifact.url} (${artifact.viewport})`,
-                  description: message,
-                  pageUrl: artifact.url,
-                  viewport: artifact.viewport,
-                  screenshotPath: artifact.path,
-                  source: 'vision',
-                },
-              ],
-              durationMs: Date.now() - pageStart,
-            } satisfies PageReview;
+            return failPage(message);
           }
         },
       );
@@ -410,8 +486,8 @@ export async function reviewCaptures(
               issues: [
                 {
                   id: `vision-consistency-err-${issueSeq++}`,
-                  severity: 'info',
-                  category: 'other',
+                  severity: 'major',
+                  category: 'capture-error',
                   title: `Consistency review failed (${task.scope})`,
                   description: message,
                   pageUrl: task.pageUrl,
@@ -434,11 +510,18 @@ export async function reviewCaptures(
 
   // 5. Aggregate & filter
   const ignored = new Set<IssueCategory>(options.ignoreCategories ?? []);
+  const keepIssue = (issue: VisualIssue): boolean => !ignored.has(issue.category);
+  for (const review of pageReviews) {
+    review.issues = review.issues.filter(keepIssue);
+  }
+  for (const review of consistencyReviews) {
+    review.issues = review.issues.filter(keepIssue);
+  }
   const allIssues = [
     ...heuristicIssues,
     ...pageReviews.flatMap((r) => r.issues),
     ...consistencyReviews.flatMap((r) => r.issues),
-  ].filter((issue) => !ignored.has(issue.category));
+  ].filter(keepIssue);
 
   const durationMs = Date.now() - startedAt;
   const summary = computeSummary(capture, allIssues, durationMs, totalUsage);
@@ -460,7 +543,11 @@ export async function reviewCaptures(
     const inferredDir =
       reportCfg.dir ??
       options.outDir ??
-      (capture.manifestPath ? path.dirname(capture.manifestPath) : './screencheck-report');
+      (options.manifestPath
+        ? path.dirname(path.resolve(options.manifestPath))
+        : capture.manifestPath
+          ? path.dirname(capture.manifestPath)
+          : './screencheck-report');
 
     emitProgress(options.onProgress, {
       phase: 'report',
@@ -493,7 +580,15 @@ export async function screencheck(options: ScreencheckOptions): Promise<CheckRes
     capture = options.captureResult;
   } else if (options.manifestPath) {
     const raw = await readFile(options.manifestPath, 'utf8');
-    capture = JSON.parse(raw) as CaptureResult;
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(raw);
+    } catch (err) {
+      throw new Error(
+        `Cannot parse capture manifest ${options.manifestPath}: ${err instanceof Error ? err.message : String(err)}`,
+      );
+    }
+    capture = validateCaptureManifest(parsed, options.manifestPath);
   } else {
     const screencapOptions: ScreencapOptions = {
       ...options.capture,

@@ -57,10 +57,16 @@ function parseViewportToken(token: string): ViewportConfig | keyof typeof VIEWPO
   }
   const width = Number.parseInt(match[1], 10);
   const height = Number.parseInt(match[2], 10);
+  if (width <= 0 || height <= 0) {
+    throw new Error(`Invalid viewport "${token}". Width and height must be positive.`);
+  }
   return { name: `${width}x${height}`, width, height };
 }
 
 function parsePositiveInt(value: string, flag: string): number {
+  if (!/^\d+$/.test(value)) {
+    throw new Error(`${flag} must be a positive integer (got "${value}").`);
+  }
   const parsed = Number.parseInt(value, 10);
   if (!Number.isFinite(parsed) || parsed <= 0) {
     throw new Error(`${flag} must be a positive integer (got "${value}").`);
@@ -137,6 +143,11 @@ export async function parseCliArgs(argv: string[]): Promise<{
   }
 
   if (values['heuristics-only']) {
+    if (values.provider || values.model || values['base-url']) {
+      throw new Error(
+        '--heuristics-only cannot be combined with --provider, --model, or --base-url.',
+      );
+    }
     options.reviewer = false;
   } else if (values.provider || values.model || values['base-url']) {
     let provider = values.provider?.toLowerCase();
@@ -160,6 +171,9 @@ export async function parseCliArgs(argv: string[]): Promise<{
     };
   }
 
+  if (values['diff-dir'] && !values.baseline) {
+    throw new Error('--diff-dir requires --baseline to compare against.');
+  }
   if (values.baseline || values['diff-dir']) {
     options.heuristics = {
       baselineDir: values.baseline,

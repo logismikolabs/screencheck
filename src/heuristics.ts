@@ -21,10 +21,11 @@ function resolveHeuristicOptions(options?: boolean | HeuristicOptions) {
   if (options === true || options === undefined) {
     return { ...DEFAULT_HEURISTICS } as HeuristicOptions & typeof DEFAULT_HEURISTICS;
   }
-  return {
-    ...DEFAULT_HEURISTICS,
-    ...options,
-  };
+  const merged: Record<string, unknown> = { ...DEFAULT_HEURISTICS };
+  for (const [key, value] of Object.entries(options)) {
+    if (value !== undefined) merged[key] = value;
+  }
+  return merged as unknown as HeuristicOptions & typeof DEFAULT_HEURISTICS;
 }
 
 async function fileExists(filePath: string): Promise<boolean> {
@@ -229,7 +230,11 @@ export async function runHeuristics(
     for (const [artifact, meta] of inspected.entries()) {
       if (!meta.dhash) continue;
       // Skip blank pages from near-duplicate grouping
-      if (meta.uniformityRatio !== undefined && meta.uniformityRatio >= opts.blankThreshold) {
+      if (
+        opts.blankPage &&
+        meta.uniformityRatio !== undefined &&
+        meta.uniformityRatio >= opts.blankThreshold
+      ) {
         continue;
       }
       const list = byViewport.get(artifact.viewport) ?? [];
@@ -279,7 +284,24 @@ export async function runHeuristics(
       const diffOutPath = opts.diffDir
         ? path.join(opts.diffDir, `${path.basename(fileName, path.extname(fileName))}.diff.png`)
         : undefined;
-      const diff = await comparePngImages(baselinePath, artifact.path, diffOutPath);
+      let diff;
+      try {
+        diff = await comparePngImages(baselinePath, artifact.path, diffOutPath);
+      } catch (err) {
+        issues.push({
+          id: nextId('regress'),
+          severity: 'major',
+          category: 'capture-error',
+          title: `Baseline comparison failed on ${artifact.url}`,
+          description: `Could not compare "${artifact.path}" with baseline "${baselinePath}": ${err instanceof Error ? err.message : String(err)}`,
+          pageUrl: artifact.url,
+          viewport: artifact.viewport,
+          screenshotPath: artifact.path,
+          suggestion: 'Verify both baseline and current screenshots are readable PNG/JPEG images.',
+          source: 'heuristic',
+        });
+        continue;
+      }
 
       if (!diff.comparable) {
         issues.push({

@@ -5,8 +5,9 @@ import type { CaptureResult } from 'screencap';
 import { afterEach, describe, expect, it } from 'vitest';
 import { parseCliArgs } from '../src/cli.js';
 import { parseVisionResponse } from '../src/providers.js';
-import { reviewCaptures } from '../src/review.js';
-import type { VisionReviewer } from '../src/types.js';
+import { formatMarkdownReport } from '../src/report.js';
+import { reviewCaptures, screencheck } from '../src/review.js';
+import type { CheckResult, VisionReviewer } from '../src/types.js';
 import { createTestPng } from './image.test.js';
 
 const tempDirs: string[] = [];
@@ -157,6 +158,118 @@ describe('reviewCaptures', () => {
     expect(md).toContain('Horizontal overflow on mobile');
     const html = await readFile(result.reportPaths!.html!, 'utf8');
     expect(html).toContain('Screencheck Visual QA Report');
+  });
+
+  it('fails the gate when a vision review call fails', async () => {
+    const dir = await mkdtemp(path.join(os.tmpdir(), 'screencheck-rev-'));
+    tempDirs.push(dir);
+    const shot = path.join(dir, 'home-desktop.png');
+    await writeFile(shot, createTestPng(120, 400, (x, y) => [x % 256, y % 256, 100]));
+
+    const capture: CaptureResult = {
+      screenshots: [
+        {
+          url: 'https://example.com/',
+          path: shot,
+          viewport: 'desktop',
+          width: 120,
+          height: 400,
+          fullPage: true,
+          durationMs: 10,
+        },
+      ],
+      failures: [],
+      discoveredUrls: [],
+      totalDurationMs: 10,
+    };
+
+    const failingReviewer: VisionReviewer = {
+      name: 'failing',
+      async reviewPage() {
+        throw new Error('401 Unauthorized');
+      },
+    };
+
+    const result = await reviewCaptures(capture, {
+      reviewer: failingReviewer,
+      consistency: false,
+      heuristics: false,
+      report: false,
+      failOn: 'major',
+    });
+
+    expect(result.passed).toBe(false);
+    expect(
+      result.issues.some((i) => i.category === 'capture-error' && i.severity === 'major'),
+    ).toBe(true);
+  });
+
+  it('rejects manifests whose screenshot paths escape the manifest directory', async () => {
+    const dir = await mkdtemp(path.join(os.tmpdir(), 'screencheck-manifest-'));
+    tempDirs.push(dir);
+    const manifestPath = path.join(dir, 'manifest.json');
+    await writeFile(
+      manifestPath,
+      JSON.stringify({
+        screenshots: [
+          {
+            url: 'https://example.com/',
+            path: path.join(dir, '..', 'outside.png'),
+            viewport: 'desktop',
+            width: 120,
+            height: 400,
+            fullPage: true,
+            durationMs: 10,
+          },
+        ],
+        failures: [],
+      }),
+    );
+
+    await expect(
+      screencheck({ manifestPath, report: false, heuristics: false }),
+    ).rejects.toThrow(/escapes the manifest directory/);
+  });
+});
+
+describe('formatMarkdownReport', () => {
+  it('escapes untrusted markdown and HTML in issue fields', () => {
+    const result: CheckResult = {
+      passed: false,
+      issues: [
+        {
+          id: 'x',
+          severity: 'major',
+          category: 'other',
+          title: '# <script>alert(1)</script> [link](https://x)',
+          description: 'Line one\n![img](https://evil.example/x.png)',
+          source: 'vision',
+          pageUrl: 'https://example.com/"onclick=1',
+        },
+      ],
+      pageReviews: [],
+      consistencyReviews: [],
+      capture: {
+        screenshots: [],
+        failures: [],
+        discoveredUrls: [],
+        totalDurationMs: 0,
+      },
+      summary: {
+        totalPages: 0,
+        totalScreenshots: 0,
+        totalIssues: 1,
+        bySeverity: { critical: 0, major: 1, minor: 0, info: 0 },
+        byCategory: {},
+        durationMs: 0,
+      },
+    };
+
+    const md = formatMarkdownReport(result);
+    expect(md).not.toContain('<script>');
+    expect(md).not.toContain('\n### [MAJOR] #');
+    expect(md).toContain('\\<script\\>');
+    expect(md).toContain('\\!\\[img\\]');
   });
 });
 

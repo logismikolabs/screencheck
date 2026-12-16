@@ -25,6 +25,22 @@ function escapeHtml(text: string): string {
     .replaceAll("'", '&#39;');
 }
 
+function escapeMarkdown(text: string): string {
+  return text
+    .replace(/\\/g, '\\\\')
+    .replace(/([`*_{}\[\]()#+\-.!|>~<])/g, '\\$1')
+    .replace(/\r?\n/g, ' ');
+}
+
+function safeImageSource(screenshotPath: string | undefined, reportDir: string | undefined): string | undefined {
+  if (!screenshotPath) return undefined;
+  if (/^[a-z][a-z0-9+.-]*:/i.test(screenshotPath)) return undefined;
+  const normalized = screenshotPath.replaceAll('\\', '/');
+  const rel = reportDir ? path.relative(reportDir, screenshotPath).replaceAll('\\', '/') : normalized;
+  if (rel.startsWith('..') || path.isAbsolute(rel)) return undefined;
+  return rel;
+}
+
 function sortIssues(issues: VisualIssue[]): VisualIssue[] {
   return [...issues].sort((a, b) => SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity]);
 }
@@ -64,25 +80,29 @@ export function formatMarkdownReport(result: CheckResult): string {
     lines.push('## Issues');
     lines.push('');
     for (const issue of sorted) {
-      lines.push(`### [${SEVERITY_LABELS[issue.severity]}] ${issue.title}`);
+      lines.push(`### [${SEVERITY_LABELS[issue.severity]}] ${escapeMarkdown(issue.title)}`);
       lines.push('');
       lines.push(`- **Category:** \`${issue.category}\` (${issue.source})`);
-      if (issue.pageUrl) lines.push(`- **Page:** ${issue.pageUrl}`);
-      if (issue.viewport) lines.push(`- **Viewport:** ${issue.viewport}`);
+      if (issue.pageUrl) lines.push(`- **Page:** ${escapeMarkdown(issue.pageUrl)}`);
+      if (issue.viewport) lines.push(`- **Viewport:** ${escapeMarkdown(issue.viewport)}`);
       if (issue.affectedPages?.length) {
-        lines.push(`- **Affected Pages:** ${issue.affectedPages.join(', ')}`);
+        lines.push(
+          `- **Affected Pages:** ${issue.affectedPages.map((p) => escapeMarkdown(p)).join(', ')}`,
+        );
       }
       if (issue.affectedViewports?.length) {
-        lines.push(`- **Affected Viewports:** ${issue.affectedViewports.join(', ')}`);
+        lines.push(
+          `- **Affected Viewports:** ${issue.affectedViewports.map((v) => escapeMarkdown(v)).join(', ')}`,
+        );
       }
       if (issue.screenshotPath) {
-        lines.push(`- **Screenshot:** \`${issue.screenshotPath}\``);
+        lines.push(`- **Screenshot:** ${escapeMarkdown(issue.screenshotPath)}`);
       }
       lines.push('');
-      lines.push(issue.description);
+      lines.push(escapeMarkdown(issue.description));
       if (issue.suggestion) {
         lines.push('');
-        lines.push(`**Suggestion:** ${issue.suggestion}`);
+        lines.push(`**Suggestion:** ${escapeMarkdown(issue.suggestion)}`);
       }
       lines.push('');
     }
@@ -104,10 +124,7 @@ export function formatHtmlReport(result: CheckResult, reportDir?: string): strin
       ? '<p class="empty">No visual issues or inconsistencies detected.</p>'
       : sorted
           .map((issue) => {
-            const relImg =
-              issue.screenshotPath && reportDir
-                ? path.relative(reportDir, issue.screenshotPath).replaceAll('\\', '/')
-                : issue.screenshotPath;
+            const relImg = safeImageSource(issue.screenshotPath, reportDir);
             const metaParts = [
               `<span><strong>Category:</strong> ${escapeHtml(issue.category)}</span>`,
               `<span><strong>Source:</strong> ${escapeHtml(issue.source)}</span>`,

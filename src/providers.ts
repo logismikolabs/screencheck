@@ -76,7 +76,11 @@ export function parseVisionResponse(rawText: string): VisionReviewOutput {
     const start = cleaned.indexOf('{');
     const end = cleaned.lastIndexOf('}');
     if (start >= 0 && end > start) {
-      parsed = JSON.parse(cleaned.slice(start, end + 1));
+      try {
+        parsed = JSON.parse(cleaned.slice(start, end + 1));
+      } catch {
+        throw new Error(`Vision reviewer returned non-JSON output: ${cleaned.slice(0, 200)}`);
+      }
     } else {
       throw new Error(`Vision reviewer returned non-JSON output: ${cleaned.slice(0, 200)}`);
     }
@@ -91,11 +95,14 @@ export function parseVisionResponse(rawText: string): VisionReviewOutput {
   const rawIssues = Array.isArray(record.issues) ? record.issues : [];
 
   const issues: VisionIssueDraft[] = [];
-  for (const item of rawIssues) {
+  const MAX_ISSUES = 100;
+  const MAX_TEXT = 2000;
+  for (const item of rawIssues.slice(0, MAX_ISSUES)) {
     if (!item || typeof item !== 'object') continue;
     const obj = item as Record<string, unknown>;
-    const title = typeof obj.title === 'string' ? obj.title.trim() : '';
-    const description = typeof obj.description === 'string' ? obj.description.trim() : '';
+    const title = typeof obj.title === 'string' ? obj.title.trim().slice(0, MAX_TEXT) : '';
+    const description =
+      typeof obj.description === 'string' ? obj.description.trim().slice(0, MAX_TEXT) : '';
     if (!title && !description) continue;
 
     const rawSeverity = typeof obj.severity === 'string' ? obj.severity.toLowerCase() : 'minor';
@@ -157,7 +164,7 @@ async function fetchWithRetry(
   init: RequestInit,
   timeoutMs: number,
   retries: number,
-): Promise<Response> {
+): Promise<{ ok: boolean; status: number; text: string }> {
   let attempt = 0;
   while (true) {
     const controller = new AbortController();
@@ -170,15 +177,19 @@ async function fetchWithRetry(
         const delayMs = Number.isFinite(retryAfterSec) && retryAfterSec > 0
           ? Math.min(15_000, retryAfterSec * 1000)
           : Math.min(10_000, 500 * 2 ** attempt);
+        clearTimeout(timer);
         await response.body?.cancel();
         attempt++;
         await new Promise((r) => setTimeout(r, delayMs));
         continue;
       }
-      return response;
+      // Body read happens under the same timeout as the headers.
+      const text = await response.text();
+      return { ok: response.ok, status: response.status, text };
     } catch (err) {
       if (attempt < retries) {
         const delayMs = Math.min(10_000, 500 * 2 ** attempt);
+        clearTimeout(timer);
         attempt++;
         await new Promise((r) => setTimeout(r, delayMs));
         continue;
@@ -232,11 +243,10 @@ async function callOpenAI(
   );
 
   if (!response.ok) {
-    const body = await response.text();
-    throw new Error(`OpenAI API error (${response.status}): ${body.slice(0, 300)}`);
+    throw new Error(`OpenAI API error (${response.status}): ${response.text.slice(0, 300)}`);
   }
 
-  const data = (await response.json()) as {
+  const data = JSON.parse(response.text) as {
     choices?: Array<{ message?: { content?: string } }>;
     usage?: { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number };
   };
@@ -295,11 +305,10 @@ async function callAnthropic(
   );
 
   if (!response.ok) {
-    const body = await response.text();
-    throw new Error(`Anthropic API error (${response.status}): ${body.slice(0, 300)}`);
+    throw new Error(`Anthropic API error (${response.status}): ${response.text.slice(0, 300)}`);
   }
 
-  const data = (await response.json()) as {
+  const data = JSON.parse(response.text) as {
     content?: Array<{ type?: string; text?: string }>;
     usage?: { input_tokens?: number; output_tokens?: number };
   };
@@ -342,11 +351,12 @@ async function callGemini(
   ];
 
   const response = await fetchWithRetry(
-    `${baseUrl}/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`,
+    `${baseUrl}/models/${encodeURIComponent(model)}:generateContent`,
     {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
+        'x-goog-api-key': apiKey,
       },
       body: JSON.stringify({
         contents: [{ parts }],
@@ -361,11 +371,10 @@ async function callGemini(
   );
 
   if (!response.ok) {
-    const body = await response.text();
-    throw new Error(`Gemini API error (${response.status}): ${body.slice(0, 300)}`);
+    throw new Error(`Gemini API error (${response.status}): ${response.text.slice(0, 300)}`);
   }
 
-  const data = (await response.json()) as {
+  const data = JSON.parse(response.text) as {
     candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
     usageMetadata?: {
       promptTokenCount?: number;
@@ -391,6 +400,8 @@ async function callGemini(
  * Create a built-in VisionReviewer backed by OpenAI, Anthropic, or Gemini.
  */
 export function createVisionReviewer(config: VisionProviderConfig): VisionReviewer {
+  // Fail fast at configuration time rather than once per screenshot.
+  resolveApiKey(config.provider, config.apiKey);
   const invoke = async (prompt: string, imagePaths: string[]): Promise<VisionReviewOutput> => {
     const images = await Promise.all(imagePaths.map((p) => loadEncodedImage(p)));
     switch (config.provider) {
