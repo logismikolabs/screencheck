@@ -253,10 +253,24 @@ export async function reviewCaptures(
   };
 
   if (reviewer && capture.screenshots.length > 0) {
-    const screenshotsToReview =
-      options.maxReviewPages && options.maxReviewPages > 0
-        ? capture.screenshots.slice(0, options.maxReviewPages)
-        : capture.screenshots;
+    const pageLimit =
+      options.maxReviewPages && options.maxReviewPages > 0 ? options.maxReviewPages : Infinity;
+    const screenshotsToReview: Array<{
+      artifact: ScreenshotArtifact;
+      allowedTiles: number;
+    }> = [];
+    let remainingUnits = pageLimit;
+    for (const artifact of capture.screenshots) {
+      if (remainingUnits <= 0) break;
+      let estimatedUnits = 1;
+      if (options.tileHeight && options.tileHeight > 0 && artifact.height > options.tileHeight) {
+        const step = Math.max(1, options.tileHeight - 150);
+        estimatedUnits = 1 + Math.ceil((artifact.height - options.tileHeight) / step);
+      }
+      const allowedTiles = Math.min(estimatedUnits, remainingUnits);
+      screenshotsToReview.push({ artifact, allowedTiles });
+      remainingUnits -= allowedTiles;
+    }
 
     let tempTileDir: string | null = null;
     if (options.tileHeight && options.tileHeight > 0) {
@@ -271,7 +285,7 @@ export async function reviewCaptures(
       const reviews = await runWithConcurrency(
         screenshotsToReview,
         concurrency,
-        async (artifact, unitIndex) => {
+        async ({ artifact, allowedTiles }, unitIndex) => {
           const pageStart = Date.now();
           const failPage = (message: string, issues: VisualIssue[] = []): PageReview => {
             completedPages++;
@@ -318,7 +332,7 @@ export async function reviewCaptures(
               region?: { yOffset: number; height: number; tileIndex: number; totalTiles: number };
             }> =
               tiles && tiles.length > 1
-                ? tiles.map((tile, t) => ({
+                ? tiles.slice(0, allowedTiles).map((tile, t) => ({
                     target: {
                       ...artifact,
                       path: tile.path,
@@ -394,6 +408,15 @@ export async function reviewCaptures(
 
       // 4. Cross-page & cross-viewport consistency reviews
       const consistencyOpts = resolveConsistencyOptions(options.consistency);
+      if (consistencyOpts && !reviewer.reviewConsistency) {
+        emitProgress(options.onProgress, {
+          phase: 'consistency-review',
+          completed: 0,
+          total: 0,
+          detail: 'The configured reviewer does not implement reviewConsistency; skipping consistency review.',
+          status: 'ok',
+        });
+      }
       if (consistencyOpts && reviewer.reviewConsistency) {
         interface ConsistencyTask {
           scope: 'cross-page' | 'cross-viewport';
@@ -405,7 +428,7 @@ export async function reviewCaptures(
 
         if (consistencyOpts.crossPage) {
           const byViewport = new Map<string, ScreenshotArtifact[]>();
-          for (const s of screenshotsToReview) {
+          for (const { artifact: s } of screenshotsToReview) {
             const list = byViewport.get(s.viewport) ?? [];
             list.push(s);
             byViewport.set(s.viewport, list);
@@ -422,14 +445,18 @@ export async function reviewCaptures(
 
         if (consistencyOpts.crossViewport) {
           const byUrl = new Map<string, ScreenshotArtifact[]>();
-          for (const s of screenshotsToReview) {
+          for (const { artifact: s } of screenshotsToReview) {
             const list = byUrl.get(s.url) ?? [];
             list.push(s);
             byUrl.set(s.url, list);
           }
           for (const [pageUrl, list] of byUrl.entries()) {
             if (list.length < 2) continue;
-            tasks.push({ scope: 'cross-viewport', pageUrl, artifacts: list });
+            for (const batch of chunkArray(list, consistencyOpts.maxBatchSize)) {
+              if (batch.length >= 2) {
+                tasks.push({ scope: 'cross-viewport', pageUrl, artifacts: batch });
+              }
+            }
           }
         }
 

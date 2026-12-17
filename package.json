@@ -23,7 +23,8 @@
     "prepublishOnly": "npm run typecheck && npm run build && npm test",
     "test": "vitest run",
     "test:watch": "vitest",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "typecheck:tests": "tsc -p tsconfig.test.json"
   },
   "keywords": [
     "screenshot",
@@ -48,7 +49,7 @@
     "url": "https://github.com/logismikolabs/screencheck/issues"
   },
   "engines": {
-    "node": ">=20.0.0"
+    "node": ">=20.11.0"
   },
   "dependencies": {
     "screencap": "https://github.com/logismikolabs/screencap/releases/download/v0.1.0/screencap-0.1.0.tgz",

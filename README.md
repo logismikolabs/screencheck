@@ -9,7 +9,7 @@
 <p align="center">
   <img src="https://img.shields.io/badge/TypeScript-7.0-3178C6?logo=typescript&logoColor=white" alt="TypeScript 7.0" />
   <img src="https://img.shields.io/badge/Powered_by-screencap-0D9488" alt="Powered by screencap" />
-  <img src="https://img.shields.io/badge/Node.js-%E2%89%A520-339933?logo=node.js&logoColor=white" alt="Node.js >= 20" />
+  <img src="https://img.shields.io/badge/Node.js-%E2%89%A520.11-339933?logo=node.js&logoColor=white" alt="Node.js >= 20.11" />
   <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-0D9488" alt="License: MIT" /></a>
   <a href="https://github.com/logismikolabs"><img src="https://img.shields.io/badge/by-Logismiko_Labs-0B1220?logo=github&logoColor=2DD4BF" alt="by Logismiko Labs" /></a>
   <a href="https://github.com/logismikolabs/screencheck/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/logismikolabs/screencheck/ci.yml?branch=main" alt="CI" /></a>
@@ -78,14 +78,14 @@ npm run build
 ### CLI
 
 ```bash
-# Capture desktop + mobile screenshots and review with OpenAI
-npx screencheck --url https://example.com --viewports desktop,mobile --provider openai --format json,markdown,html
+# After installing the release tarball (see Installation), run:
+screencheck --url https://example.com --viewports desktop,mobile --provider openai --format json,markdown,html
 
 # Run zero-key local heuristic checks only
-npx screencheck --url https://example.com --heuristics-only
+screencheck --url https://example.com --heuristics-only
 
 # Review an existing screencap manifest.json with baseline pixel diffing
-npx screencheck --manifest ./screenshots/manifest.json --baseline ./baseline-screenshots --diff-dir ./diffs
+screencheck --manifest ./screenshots/manifest.json --baseline ./baseline-screenshots --diff-dir ./diffs
 ```
 
 ### Programmatic API
